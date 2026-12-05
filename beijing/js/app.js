@@ -6,6 +6,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { Env } from './env.js';
+import { HQ } from './arch.js';
 import { Particles } from './fx.js';
 import { TourSound } from './sound.js';
 import { Guide } from './guides.js';
@@ -19,14 +22,20 @@ const NAMES = { gugong: '故宫', yiheyuan: '颐和园', lugouqiao: '卢沟桥',
 // ---------- 渲染 ----------
 const canvas = $('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: Q.has('record') });
-renderer.setPixelRatio(Math.min(devicePixelRatio, Q.has('record') ? 1 : 1.75));
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.setPixelRatio(Math.min(devicePixelRatio, Q.has('record') ? 1 : HQ ? 1.75 : 1.5));
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+Env.renderer = renderer;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 4000);
 let scene = new THREE.Scene();
-const composer = new EffectComposer(renderer);
+// 多重采样的离屏缓冲（抗锯齿）；电脑上再加环境光遮蔽，让屋檐下、斗拱间、柱脚有自然的暗部
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: HQ ? 4 : 2 }));
 const renderPass = new RenderPass(scene, camera); composer.addPass(renderPass);
-const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.28, 0.4, 0.9); composer.addPass(bloom);
+const gtao = HQ && !Q.has('noao') ? new GTAOPass(scene, camera, 512, 512) : null;
+// 算遮蔽时不计天空、透明的光效、粒子和云
+if (gtao) gtao.overrideVisibility = function () { const cache = this._visibilityCache; this.scene.traverse(o => { cache.set(o, o.visible); const m = o.material; if (o.isPoints || o.isLine || o.isSprite || (m && !Array.isArray(m) && (m.transparent || (m.isShaderMaterial && !o.isWater)))) o.visible = false; }); };
+if (gtao) { gtao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 1.5, scale: 1.2, samples: 16 }); gtao.blendIntensity = 0.9; composer.addPass(gtao); }
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.22, 0.4, 0.92); composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const controls = new OrbitControls(camera, canvas);
 controls.enableDamping = true; controls.enablePan = false; controls.maxPolarAngle = Math.PI * 0.48; controls.enabled = false;
@@ -45,8 +54,8 @@ function disposeScene(s) {
 }
 async function openSite(id) {
   await loadMeta();
-  if (scene) disposeScene(scene);
-  scene = new THREE.Scene(); renderPass.scene = scene;
+  if (scene) { disposeScene(scene); if (scene.environment) scene.environment.dispose(); }
+  scene = new THREE.Scene(); renderPass.scene = scene; if (gtao) { gtao.scene = scene; gtao._visibilityCache?.clear(); }
   fx = new Particles(scene, 3000); resize();
   const mod = await import(`./sites/${id}.js`);
   site = id; S = mod.build({ scene, camera, fx, THREE });
@@ -98,7 +107,7 @@ function step(dt) {
 function render() { if (S) composer.render(); }
 function resize() {
   const w = innerWidth, h = innerHeight;
-  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.resolution.set(w / 2, h / 2);
+  renderer.setSize(w, h, false); composer.setSize(w, h); if (gtao) gtao.setSize(w * renderer.getPixelRatio(), h * renderer.getPixelRatio()); bloom.resolution.set(w / 2, h / 2);
   camera.aspect = w / h; camera.fov = w < h ? 62 : 45; camera.updateProjectionMatrix(); fx && fx.setScale(h * renderer.getPixelRatio());
 }
 addEventListener('resize', resize); resize();

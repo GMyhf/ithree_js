@@ -1,6 +1,6 @@
 // 故宫：太和殿屋脊上的行什，带大家看脊兽、太和殿和中轴线。
 import * as THREE from 'three';
-import { V3, toon, hall, terrace, redWall, hipRoof, trees, rng, paveTex, TILE, shadowy, ramp, ease, lerpV, pulse } from '../arch.js';
+import { V3, toon, hall, terrace, redWall, hipRoof, trees, rng, paveSet, rep, TILE, shadowy, ramp, ease, lerpV, pulse } from '../arch.js';
 import { Env } from '../env.js';
 import { Xingshi } from '../guides.js';
 import { KIND } from '../fx.js';
@@ -28,8 +28,7 @@ function beast(k, mat) {
 }
 
 export function build({ scene, camera, fx }) {
-  const pave = paveTex().clone(); pave.repeat.set(260, 260); pave.needsUpdate = true;
-  const env = new Env(scene, { groundTex: pave, hills: { north: true, dir: 0 }, seed: 5 });
+  const env = new Env(scene, { groundTex: { ...rep(paveSet(), 300), roughness: 0.85 }, hills: { north: true, dir: 0 }, seed: 5 });
   scene.fog.near = 200; scene.fog.far = 1100; env.shadowSize(45);
   const R = rng(7);
 

@@ -1,6 +1,6 @@
 // 卢沟桥：趴在大石狮身上的小石狮，数狮子、讲金代建桥、马可·波罗、卢沟晓月和七七事变。
 import * as THREE from 'three';
-import { V3, toon, hall, archBridge, bridgeRail, trees, rng, canvasTex, shadowy, ramp, ease, lerpV, pulse } from '../arch.js';
+import { V3, toon, hall, archBridge, bridgeRail, trees, rng, canvasTex, shadowy, ramp, ease, lerpV, pulse , marble } from '../arch.js';
 import { Env } from '../env.js';
 import { Lion } from '../guides.js';
 import { KIND } from '../fx.js';
@@ -29,7 +29,7 @@ function camel() {
 }
 
 export function build({ scene, camera, fx }) {
-  const env = new Env(scene, { water: { deep: 0x4f6d6a, y: 0 }, ground: 0x9a8f6e, groundY: -3, hills: { north: true, dir: -0.6 }, seed: 9 });
+  const env = new Env(scene, { water: { deep: 0x4a6a66, y: 0 }, ground: 0x9a8f6e, groundY: -3, hills: { north: true, dir: -0.6 }, seed: 9, moonDir: V3(-0.74, 0.24, -0.64), moonSize: 0.05 });
   scene.fog.near = 220; scene.fog.far = 1100; env.shadowSize(45);
   const R = rng(13), sand = 0xcdbb8e, bank = 0x8e9a62;
   const land = (x0, x1, z0, z1, y, c) => { const b = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y + 3, z1 - z0), toon(c)); b.position.set((x0 + x1) / 2, (y - 3) / 2, (z0 + z1) / 2); b.receiveShadow = true; scene.add(b); return b; };
@@ -73,13 +73,13 @@ export function build({ scene, camera, fx }) {
     const top = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), toon(0xe6e0d2)); top.position.y = 9; g.add(top); shadowy(g);
   }
   // 卢沟晓月碑
-  const stele = new THREE.Group(); stele.position.set(br.length / 2 + 12, 3, -10); stele.rotation.y = -Math.PI / 2; scene.add(stele);
+  const stele = new THREE.Group(); stele.position.set(br.length / 2 + 16, 3, -14); scene.add(stele);
   const sb = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1, 1.4), toon(0xd8d1c2)); sb.position.y = 0.5; stele.add(sb);
   const txt = canvasTex('xiaoyue', 128, 256, (g, w, h) => { g.fillStyle = '#ece6d8'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3026'; g.font = 'bold 50px "Noto Serif CJK SC",serif'; g.textAlign = 'center'; [...'卢沟晓月'].forEach((c, i) => g.fillText(c, w / 2, 58 + i * 56)); }, false);
-  const sm = [toon(0xece6d8), toon(0xece6d8), toon(0xece6d8), toon(0xece6d8), toon(0xffffff, { map: txt }), toon(0xece6d8)];
+  const sm = [marble(), marble(), marble(), marble(), toon(0xffffff, { map: txt, roughness: 0.6 }), marble()];
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.7, 4, 0.6), sm); body.position.y = 3; stele.add(body);
   const head = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.7, 16, 1, false, 0, Math.PI), toon(0xe0d9ca)); head.rotation.z = Math.PI / 2; head.rotation.y = Math.PI / 2; head.position.y = 5; head.scale.set(0.9, 1, 1); stele.add(head);
-  shadowy(stele); const STELE = V3(br.length / 2 + 12, 6, -10);
+  shadowy(stele); const STELE = V3(br.length / 2 + 16, 6, -14);
 
   // ---------- 宛平城（东岸） ----------
   const wp = new THREE.Group(); wp.position.set(110, 3, 0); scene.add(wp);
@@ -121,7 +121,11 @@ export function build({ scene, camera, fx }) {
     { card: (tb, t) => `${count(t)} 只|卢沟桥上大大小小的石狮子`, blend: 3, shot: (tb, u, t) => { const k = ease(ramp(lineT(1, t), 0, COUNT_END + 1)); const x = -br.length / 2 + 4 + k * (br.length - 8); return [V3(x - 6, deck(x) + 3, W / 2 + 4.5), V3(x + 4, deck(x) + 1.3, W / 2 - 0.3)]; } },
     { card: '1192 年|金代建成 · 十一孔联拱石桥 · 长约 266.5 米', shot: (tb, u) => [V3(-24 + u * 40, 2.6, 54 - u * 4), V3(u * 10, 2.4, 0)] },
     { card: '马可·波罗|13 世纪来到中国的意大利旅行家', shot: (tb, u) => { const x0 = -br.length / 2 - 12 + Math.max(0, tb) * 2.6; return [V3(x0 + 10, deck(x0) + 2.8, 1.6), V3(x0, deck(x0) + 1.6, -0.3)]; } },
-    { card: '卢沟晓月|燕京八景之一 · 乾隆题碑', blend: 2, shot: (tb, u) => { const k = ease(ramp(u, 0.35, 0.8)); return [lerpV(STELE.clone().add(V3(-6, -1, -6)), V3(br.length / 2 + 14, 7.5, 6), k), lerpV(STELE.clone().add(V3(0, -1, 0)), V3(-60, 34, -60), k)]; } },
+    { card: '卢沟晓月|燕京八景之一 · 乾隆题碑', blend: 1.6, shot: (tb, u) => {
+      // 前半：碑和天上的残月；后半：站在桥东头的桥面上往西看，残月挂在桥的上空
+      if (u < 0.45) { const k = ease(ramp(u, 0, 0.45)); return [STELE.clone().add(V3(4 - k, -1.2, 9 - k)), STELE.clone().add(V3(-10, 3 + k, -7))]; }
+      const k = ease(ramp(u, 0.45, 1)); const x = br.length / 2 + 2 - k * 6; return [V3(x, deck(x) + 2.2, 0.6), V3(br.length / 2 - 44, 11 + k * 2, -26)];
+    } },
     { card: '1937 年 7 月 7 日|七七事变 · 全民族抗战由此开始', shot: (tb, u) => [V3(70 - u * 6, 10 + u * 3, 32 - u * 8), WGATE.clone().add(V3(0, 1, 0))] },
     { shot: (tb, u) => [V3(P.x + 2.2, P.y + 2.4, P.z + 2.4), G.clone().add(V3(0, 0.15, 0))] },
     { card: '卢沟桥|慢慢走，一只一只数', shot: (tb, u) => [V3(P.x + 3 + u * 25, P.y + 2.5 + u * 20, P.z + 3 + u * 35), V3(P.x - u * 10, P.y + 1, P.z - u * 5)] },

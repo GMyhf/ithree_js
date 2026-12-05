@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { toon, V3, canvasTex } from './arch.js';
 
 function add(parent, geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
-const S = (r, w = 20, h = 14) => new THREE.SphereGeometry(r, w, h);
+const S = (r, w = 32, h = 24) => new THREE.SphereGeometry(r, w, h);
 
 export class Guide {
   constructor() {
@@ -14,8 +14,8 @@ export class Guide {
   makeEyes(head, y, z, sep, r, white = 0xffffff) {
     for (const s of [-1, 1]) {
       const e = new THREE.Group(); e.position.set(s * sep, y, z); head.add(e);
-      add(e, S(r), toon(white)).scale.set(1, 1.1, 0.6);
-      add(e, S(r * 0.62), toon(0x1c1208), 0, -r * 0.05, r * 0.4).scale.set(1, 1.1, 0.5);
+      add(e, S(r), toon(white, { roughness: 0.25, metalness: 0 })).scale.set(1, 1.1, 0.6);
+      add(e, S(r * 0.62), toon(0x1c1208, { roughness: 0.15, metalness: 0 }), 0, -r * 0.05, r * 0.4).scale.set(1, 1.1, 0.5);
       add(e, S(r * 0.2, 8, 6), toon(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.7 }), s * r * 0.15 + r * 0.12, r * 0.22, r * 0.66);
       this.eyes.push(e);
     }
@@ -38,7 +38,7 @@ export class Guide {
 export class Xingshi extends Guide {
   constructor() {
     super();
-    const gold = toon(0xe3a529), dark = toon(0xa86a12), face = toon(0xf3d9a0), C = this.C = { gold, dark };
+    const gold = toon(0xe3a529, { roughness: 0.3, metalness: 0.05 }), dark = toon(0xa86a12, { roughness: 0.35 }), face = toon(0xf3d9a0, { roughness: 0.4 }), C = this.C = { gold, dark };
     const b = this.body;
     const torso = add(b, S(0.32), gold, 0, 0.55, 0); torso.scale.set(1, 1.15, 0.9);
     add(b, S(0.2), face, 0, 0.5, 0.17).scale.set(1, 1.2, 0.5); // 肚皮
@@ -96,7 +96,7 @@ export class Xingshi extends Guide {
 export class Ox extends Guide {
   constructor() {
     super();
-    const br = toon(0x9a7440), dk = toon(0x5e4424), lt = toon(0xc49a5c), b = this.body;
+    const br = toon(0xa07a45, { metalness: 0.75, roughness: 0.38 }), dk = toon(0x5e4424, { metalness: 0.6, roughness: 0.5 }), lt = toon(0xc9a060, { metalness: 0.8, roughness: 0.3 }), b = this.body;
     const torso = add(b, S(1, 28, 18), br, 0, 0.85, 0); torso.scale.set(0.85, 0.8, 1.55);
     add(b, S(0.7), br, 0, 0.95, 0.75).scale.set(1.1, 0.95, 1);        // 前胸
     // 背上的《金牛铭》：一块刻字的区域
@@ -105,7 +105,7 @@ export class Ox extends Guide {
       g.fillStyle = '#4a3418'; g.font = 'bold 30px serif'; g.textAlign = 'center'; g.fillText('金牛銘', w / 2, 58);
       for (let c = 0; c < 8; c++) for (let r = 0; r < 10; r++) { const x = 40 + c * 25, y = 80 + r * 15; g.fillRect(x, y, 14, 2); g.fillRect(x + 6, y - 5, 2, 12); g.fillRect(x + 2, y + 4, 10, 2); }
     }, false);
-    const plate = add(b, new THREE.SphereGeometry(1.004, 24, 16, Math.PI * 0.82, Math.PI * 0.36, 0.35, 0.55), toon(0xffffff, { map: ins }), 0, 0.85, 0); plate.scale.set(0.85, 0.8, 1.55);
+    const plate = add(b, new THREE.SphereGeometry(1.004, 24, 16, Math.PI * 0.82, Math.PI * 0.36, 0.35, 0.55), toon(0xffffff, { map: ins, metalness: 0.7, roughness: 0.45 }), 0, 0.85, 0); plate.scale.set(0.85, 0.8, 1.55);
     // 卧姿的腿
     // 卧姿：前腿向前折在胸下，后腿收在身侧
     for (const [x, z, fwd] of [[0.38, 1.1, 1], [-0.38, 1.1, 1], [0.72, -0.7, 0], [-0.72, -0.7, 0]]) {
@@ -139,7 +139,7 @@ export class Ox extends Guide {
 export class Lion extends Guide {
   constructor(scale = 1) {
     super();
-    const st = toon(0xf1e7d2), dk = toon(0xcdbf9f), b = this.body;
+    const st = toon(0xf1e7d2, { roughness: 0.92 }), dk = toon(0xcdbf9f, { roughness: 0.95 }), b = this.body;
     const torso = add(b, S(0.3), st, 0, 0.3, -0.05); torso.scale.set(0.95, 0.85, 1.2);
     const h = this.head = new THREE.Group(); h.position.set(0, 0.62, 0.18); b.add(h);
     add(h, S(0.3), st);
@@ -174,7 +174,7 @@ export class Echo extends Guide {
   constructor() {
     super();
     const b = this.body;
-    this.core = add(b, S(0.32, 28, 20), new THREE.MeshToonMaterial({ color: 0xbfe8ff, emissive: 0x5ab8ff, emissiveIntensity: 1.1 }), 0, 0, 0);
+    this.core = add(b, S(0.32, 28, 20), new THREE.MeshStandardMaterial({ color: 0xbfe8ff, emissive: 0x5ab8ff, emissiveIntensity: 1.1, roughness: 0.2 }), 0, 0, 0);
     this.core.castShadow = false;
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0x8fd4ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     halo.scale.setScalar(1.6); b.add(halo); this.halo = halo;
