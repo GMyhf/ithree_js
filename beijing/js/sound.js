@@ -1,5 +1,5 @@
 // 导览的声音：在哪吒短片的 Sound 基础上，加编钟、鸟鸣、水声、风声，以及按古迹风格自动编配的背景音乐。
-import { Sound, hz } from './audio.js';
+import { Sound, hz, unlockIOS } from './audio.js';
 
 const PENTA = ['D', 'E', 'F#', 'A', 'B'];
 const pent = (i, base = 3) => hz(PENTA[((i % 5) + 5) % 5], base + Math.floor(i / 5));
@@ -16,6 +16,7 @@ export class TourSound extends Sound {
   constructor() { super(); this.raw = []; }
   // 必须在点击事件里同步调用，浏览器才允许出声
   open() {
+    unlockIOS();
     if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; this.ctx = new C(); this.noise = this.makeNoise(4); }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }

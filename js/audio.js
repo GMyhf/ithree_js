@@ -4,6 +4,20 @@ export const hz = (name, oct) => 146.83 * Math.pow(2, (NOTE[name] + (oct - 3) * 
 const PENTA = ['D', 'E', 'F#', 'A', 'B'];
 const pent = (i, base = 3) => hz(PENTA[((i % 5) + 5) % 5], base + Math.floor(i / 5)); // 五声音阶序号 → 频率
 
+// 苹果手机静音开关打开时，网页里用 Web Audio 合成的声音会被一起静掉。
+// 在点击里声明这是“播放”类声音，并循环播放一段无声音频，让系统按媒体播放处理，不受静音开关影响。
+let unlocked = false;
+export function unlockIOS() {
+  if (unlocked) return; unlocked = true;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  const sr = 8000, n = sr / 2, b = new DataView(new ArrayBuffer(44 + n * 2));
+  const w = (o, s) => [...s].forEach((c, i) => b.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, sr, true); b.setUint32(28, sr * 2, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true); w(36, 'data'); b.setUint32(40, n * 2, true);
+  const el = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); el.loop = true; el.setAttribute('playsinline', '');
+  el.play().catch(() => { });
+}
+
 export class Sound {
   constructor() { this.ctx = null; this.buf = {}; this.ks = new Map(); this.levels = {}; this.active = []; this.muted = false; }
 
@@ -16,6 +30,7 @@ export class Sound {
   }
   // 必须在点击事件里调用
   async start() {
+    unlockIOS();
     if (!this.ctx) {
       const C = window.AudioContext || window.webkitAudioContext; this.ctx = new C();
       for (const [id, b] of this.raw) this.buf[id] = await this.ctx.decodeAudioData(b.slice(0));
