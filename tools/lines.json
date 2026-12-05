@@ -1,0 +1,13 @@
+[
+ {"id":"n1","who":"旁白","voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","pitch":"+0Hz","text":"商朝末年，陈塘关外，东海龙族兴风作浪，百姓夜夜难安。"},
+ {"id":"n2","who":"旁白","voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","pitch":"+0Hz","text":"太乙真人折莲为骨，削藕为肉。一个孩子，在莲心里睁开了眼睛。"},
+ {"id":"z1","who":"哪吒","voice":"zh-CN-YunxiaNeural","rate":"+0%","pitch":"+0Hz","text":"我是哪吒！"},
+ {"id":"n3","who":"旁白","voice":"zh-CN-XiaoxiaoNeural","rate":"-5%","pitch":"+0Hz","text":"脚踏风火轮，身披混天绫，手持火尖枪，哪吒直奔东海！"},
+ {"id":"d1","who":"龙王","voice":"zh-CN-YunjianNeural","rate":"-12%","pitch":"-30Hz","text":"何方小儿，胆敢闯我东海龙宫！"},
+ {"id":"z2","who":"哪吒","voice":"zh-CN-YunxiaNeural","rate":"+5%","pitch":"+0Hz","text":"老龙王！你兴风作浪，祸害百姓，今天我就来管一管！"},
+ {"id":"d2","who":"龙王","voice":"zh-CN-YunjianNeural","rate":"-10%","pitch":"-30Hz","text":"狂妄！看我翻江倒海！"},
+ {"id":"n4","who":"旁白","voice":"zh-CN-XiaoxiaoNeural","rate":"-5%","pitch":"+0Hz","text":"乾坤圈出，金光破浪；火尖枪起，烈焰焚天。"},
+ {"id":"z3","who":"哪吒","voice":"zh-CN-YunxiaNeural","rate":"+0%","pitch":"+0Hz","text":"乾坤圈，去！"},
+ {"id":"n5","who":"旁白","voice":"zh-CN-XiaoxiaoNeural","rate":"-8%","pitch":"+0Hz","text":"风浪平息，东方既白。陈塘关的百姓，又迎来一个安宁的清晨。"},
+ {"id":"z4","who":"哪吒","voice":"zh-CN-YunxiaNeural","rate":"+0%","pitch":"+0Hz","text":"谁敢欺负百姓，先问问我手里的乾坤圈！"}
+]

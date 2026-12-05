@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>哪吒闹海</title>
+<style>
+/*
+VOICE: 神话短片，像一部有声小动画，开场庄重、大战热烈、结尾明亮
+IDEA: 一卷会动的年画：东海月夜 → 莲花化身 → 风火轮 → 龙王出海 → 日出
+PICTURE: 全屏 three.js 场景，带辉光、风暴、龙与粒子，字幕压在画面下方
+COLOUR and TYPE: 深靛夜空为主，朱红为辅，金色点睛；马善政毛笔字标题 + 系统黑体
+LAYOUT: 开场一块居中字卡；播放时只留字幕和右上角小按钮；结束后底部出现互动按钮
+*/
+@font-face{font-family:"Ma Shan Zheng";src:url(fonts/mashanzheng-sub.woff) format("woff");font-display:swap}
+:root{color-scheme:dark;--bg:#070b22;--ink:#f6efe2;--red:#d7261e;--gold:#f2c14e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.55 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.brush{font-family:"Ma Shan Zheng",serif;font-weight:400}
+button{min-height:44px;padding:0 20px;border-radius:22px;border:1px solid rgba(242,193,78,.55);background:rgba(120,14,10,.72);color:var(--ink);font-weight:600;font-size:16px;font-family:inherit;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .1s}
+button:hover{background:rgba(190,30,22,.88)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button:disabled{opacity:.6;cursor:wait}
+.ghost{background:transparent;border-color:rgba(246,239,226,.35)}
+#intro{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,rgba(7,11,34,.35),rgba(7,11,34,.88));transition:opacity .8s;z-index:5;padding:24px}
+#intro.gone,#load.gone{opacity:0;pointer-events:none}
+.card{text-align:center;max-width:560px}
+.card h1{margin:0;font-size:clamp(64px,13vw,128px);line-height:1;color:var(--ink);text-shadow:0 4px 30px rgba(215,38,30,.55)}
+.card p{margin:18px auto 26px;max-width:28em;opacity:.85}
+.card .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.card small{display:block;margin-top:18px;opacity:.6;font-size:13px}
+.card a{color:var(--gold)}
+#sub{position:fixed;left:50%;bottom:max(6vh,28px);transform:translateX(-50%);width:min(92vw,860px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 2px 6px #000,0 0 18px rgba(0,0,0,.8)}
+#sub.on{opacity:1}
+#sub b{display:block;color:var(--gold);font-size:15px;font-weight:600;margin-bottom:2px}
+#sub span{font-size:clamp(19px,2.6vw,28px);font-weight:600;line-height:1.4}
+#endcard{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity 1.6s}
+#endcard.on{opacity:1}
+#endcard div{font-size:clamp(72px,15vw,160px);color:#fff7e6;text-shadow:0 0 40px rgba(255,150,60,.8),0 6px 30px rgba(120,20,0,.6)}
+.film{position:fixed;top:14px;right:14px;display:none;gap:8px}
+.film button{min-height:40px;padding:0 14px;font-size:14px;background:rgba(10,12,30,.45)}
+body.filming .film{display:flex}
+.title{position:fixed;left:max(4vw,16px);top:max(3vh,14px);pointer-events:none;display:none;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+.title h2{margin:0;font-size:clamp(40px,6vw,64px);line-height:1.05}
+.title p{margin:4px 0 0;font-size:14px;opacity:.85}
+.bar{position:fixed;left:50%;bottom:max(3vh,14px);transform:translateX(-50%);display:none;flex-wrap:wrap;gap:10px;justify-content:center;width:min(94vw,720px)}
+body.free .bar{display:flex}
+body.free .title{display:block}
+body.record .film{display:none}
+body.record #sub{bottom:56px;width:90vw}body.record #sub b{font-size:26px}body.record #sub span{font-size:44px}
+#load{position:fixed;inset:0;display:grid;place-items:center;font-size:32px;color:var(--gold);background:var(--bg);transition:opacity .6s;z-index:9}
+@media(max-width:600px){button{padding:0 14px;font-size:15px}.film{top:8px;right:8px}}
+@media(prefers-reduced-motion:reduce){#intro,#sub,#endcard{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="intro">
+  <div class="card">
+    <h1 class="brush">哪吒闹海</h1>
+    <p>商朝末年，东海龙族兴风作浪。一段约一分半钟的三维有声短片：莲花化身、脚踏风火轮、大战龙王。看完可以自己操控哪吒。</p>
+    <div class="row">
+      <button id="play" disabled>载入配音…</button>
+      <button id="skip" class="ghost">直接玩</button>
+    </div>
+    <small>请打开声音 · 配音由语音合成生成 · <a href="https://github.com/GMyhf/ithree_js/releases/tag/nezha-v1">下载 1080p 视频（71 MB）</a></small>
+  </div>
+</div>
+<div id="sub"><b></b><span></span></div>
+<div id="endcard"><div class="brush">哪吒闹海</div></div>
+<div class="film"><button id="pause">暂停</button><button id="mute2" class="ghost">静音</button></div>
+<div class="title"><h2 class="brush">哪吒闹海</h2><p>拖动旋转视角，滚轮或双指缩放，空格掷乾坤圈</p></div>
+<div class="bar">
+  <button id="bRing">掷乾坤圈</button>
+  <button id="bSpear">舞火尖枪</button>
+  <button id="bLotus">莲花绽放</button>
+  <button id="replay" class="ghost">重看短片</button>
+  <button id="mute" class="ghost" aria-pressed="false">静音</button>
+</div>
+<div id="load" class="brush">风火轮点火中……</div>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}
+</script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
