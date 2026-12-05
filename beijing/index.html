@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跟着向导游北京</title>
+<link rel="icon" href="data:,">
+<style>
+/*
+VOICE: 亲切的小导游，像给孩子讲故事；知识点准确、简短
+IDEA: 一张手绘感的北京古迹图，每处古迹住着一位从古迹里“走出来”的向导
+PICTURE: 首页是宣纸色地图；导览时全屏三维场景，左上知识卡，底部字幕
+COLOUR and TYPE: 宣纸米色 + 墨色线条，朱红印章标记，琉璃金点缀；马善政毛笔字作标题，正文用系统黑体
+LAYOUT: 地图居中、下方四张古迹卡；导览时只留字幕、知识卡和右上角小按钮
+*/
+@font-face{font-family:"Ma Shan Zheng";src:url(fonts/brush.woff) format("woff");font-display:swap}
+:root{--paper:#f4ecdb;--ink:#2e241b;--red:#b8322a;--gold:#d9a52e;--mute:#8a7d6b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;font:16px/1.6 "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+.brush{font-family:"Ma Shan Zheng",serif;font-weight:400}
+button,a.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid rgba(217,165,46,.6);background:rgba(120,20,14,.78);color:#fbf3e4;font:600 15px/1 inherit;font-family:inherit;cursor:pointer;backdrop-filter:blur(6px);transition:background .2s,transform .1s;display:inline-flex;align-items:center;text-decoration:none}
+button:hover{background:rgba(184,50,42,.92)}button:active{transform:scale(.96)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.ghost{background:rgba(20,16,12,.45);border-color:rgba(251,243,228,.4)}
+/* ---------- 地图页 ---------- */
+#map{position:fixed;inset:0;overflow:auto;background:radial-gradient(ellipse at 50% 30%,#fbf5e8,var(--paper) 70%);display:none}
+body.map #map{display:block}
+.wrap{max-width:1080px;margin:0 auto;padding:28px 20px 48px}
+header h1{margin:0;font-size:clamp(44px,8vw,76px);line-height:1;color:var(--ink)}
+header p{margin:10px 0 0;max-width:36em;color:#5b4c3c}
+svg{display:block;width:100%;height:auto;margin:18px 0 8px}
+.site{cursor:pointer}
+.site circle.seal{fill:var(--red);transition:r .2s}
+.site:hover circle.seal,.site:focus circle.seal{fill:#d5402f}
+.site text{pointer-events:none}
+.soon text{fill:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.cards a{display:block;padding:16px 18px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid rgba(46,36,27,.12);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.cards a:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(80,50,20,.12)}
+.cards h3{margin:0;font-size:30px;line-height:1.1;color:var(--red)}
+.cards small{display:block;color:var(--gold);font-weight:700;margin:4px 0 6px;filter:brightness(.8)}
+.cards p{margin:0;font-size:14px;color:#5b4c3c}
+footer{margin-top:22px;font-size:13px;color:var(--mute)}
+/* ---------- 导览 ---------- */
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#sub{position:fixed;left:50%;bottom:max(5vh,24px);transform:translateX(-50%);width:min(92vw,900px);text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;color:#fff;text-shadow:0 2px 6px #000,0 0 16px rgba(0,0,0,.85)}
+#sub.on{opacity:1}
+#sub b{display:block;color:#ffd77a;font-size:15px;margin-bottom:2px}
+#sub span{font-size:clamp(18px,2.4vw,26px);font-weight:600;line-height:1.45}
+#card{position:fixed;left:max(3vw,14px);top:max(3vh,14px);max-width:min(80vw,420px);padding:12px 18px 14px;border-left:4px solid var(--red);background:rgba(250,242,226,.9);color:var(--ink);border-radius:4px 12px 12px 4px;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;transform:translateX(-12px);transition:opacity .45s,transform .45s;pointer-events:none}
+#card.on{opacity:1;transform:none}
+#card b{display:block;font-family:"Ma Shan Zheng",serif;font-weight:400;font-size:clamp(30px,4vw,44px);line-height:1.1;color:var(--red)}
+#card span{display:block;margin-top:4px;font-size:15px}
+#endcard{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity 1.4s}
+#endcard.on{opacity:1}
+#endcard div{font-size:clamp(80px,16vw,170px);color:#fff7e6;text-shadow:0 0 40px rgba(255,170,60,.7),0 6px 30px rgba(90,20,0,.6)}
+.ctl{position:fixed;top:14px;right:14px;display:none;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.ctl button{min-height:40px;padding:0 14px;font-size:14px}
+body.touring .ctl{display:flex}
+.bar{position:fixed;left:50%;bottom:max(3vh,14px);transform:translateX(-50%);display:none;gap:10px;flex-wrap:wrap;justify-content:center;width:min(94vw,640px)}
+body.free .bar{display:flex}
+.fname{position:fixed;left:max(3vw,16px);top:max(3vh,14px);display:none;color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.6);pointer-events:none}
+.fname h2{margin:0;font-size:clamp(40px,6vw,64px);line-height:1}
+.fname p{margin:4px 0 0;font-size:14px}
+body.free .fname{display:block}
+body.map #c,body.map #sub,body.map #card,body.map #endcard{display:none}
+#loading{position:fixed;inset:0;display:none;place-items:center;background:rgba(244,236,219,.96);z-index:8;font-size:30px;color:var(--red)}
+body.loading #loading{display:grid}
+#boot{position:fixed;inset:0;background:var(--paper);z-index:9;transition:opacity .5s;display:grid;place-items:center;font-size:30px;color:var(--red)}
+#boot.gone{opacity:0;pointer-events:none}
+body.record .ctl{display:none}
+body.record #sub{bottom:56px;width:90vw}body.record #sub b{font-size:26px}body.record #sub span{font-size:42px}
+body.record #card b{font-size:56px}body.record #card span{font-size:22px}body.record #card{max-width:620px}
+@media(prefers-reduced-motion:reduce){#sub,#card,#endcard,.cards a{transition:none}}
+</style>
+</head>
+<body class="map">
+<canvas id="c"></canvas>
+<main id="map">
+  <div class="wrap">
+    <header>
+      <h1 class="brush">跟着向导游北京</h1>
+      <p>每处古迹都住着一位向导：屋脊上的小神兽、湖边的铜牛、桥上的小石狮、墙里的回音。点一处，听它讲讲自己家的故事（请打开声音，每段约一分半钟）。</p>
+    </header>
+    <svg viewBox="0 0 1000 640" role="img" aria-label="北京古迹示意地图">
+      <defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="#c9b896" stroke-width="2"/></pattern>
+      </defs>
+      <!-- 西山与长城 -->
+      <path d="M0 40 Q60 10 110 50 T210 40 T300 70 L300 0 L0 0Z" fill="url(#hatch)" opacity=".7"/>
+      <path d="M40 60 l20 -14 l20 10 l18 -16 l22 12 l20 -14 l24 10 l18 -12 l22 14" fill="none" stroke="#7a6a52" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M0 120 Q40 160 30 260 Q20 360 60 420" fill="none" stroke="#d3c4a4" stroke-width="30" stroke-linecap="round" opacity=".6"/>
+      <!-- 永定河 -->
+      <path d="M60 80 Q140 220 150 360 Q160 470 190 560 Q210 610 240 640" fill="none" stroke="#8fb3c0" stroke-width="12" stroke-linecap="round"/>
+      <text x="96" y="300" font-size="16" fill="#5e8796" transform="rotate(78 96 300)">永定河</text>
+      <!-- 城郭：内城、外城、中轴线 -->
+      <rect x="470" y="170" width="230" height="230" fill="rgba(184,50,42,.04)" stroke="#9a8466" stroke-width="3" stroke-dasharray="2 0"/>
+      <rect x="440" y="400" width="290" height="130" fill="rgba(184,50,42,.03)" stroke="#9a8466" stroke-width="3"/>
+      <line x1="585" y1="140" x2="585" y2="530" stroke="#d9a52e" stroke-width="5" stroke-dasharray="10 6"/>
+      <text x="596" y="388" font-size="14" fill="#a07a1e">北京中轴线</text>
+      <!-- 北海、景山、故宫 -->
+      <path d="M515 205 q-25 30 -5 60 q15 25 0 55 q30 10 35 -20 q5 -40 -10 -95z" fill="#9cc2cf"/>
+      <circle cx="585" cy="238" r="11" fill="#7da56b"/>
+      <rect x="560" y="255" width="50" height="70" fill="#c0392b" opacity=".85"/>
+      <!-- 颐和园 -->
+      <path d="M150 150 q30 -10 55 10 q20 30 0 60 q-25 25 -55 5 q-20 -30 0 -75z" fill="#9cc2cf"/>
+      <ellipse cx="180" cy="140" rx="40" ry="14" fill="#7da56b"/>
+      <!-- 圆明园 -->
+      <rect x="250" y="120" width="60" height="40" rx="10" fill="#b9cda0"/>
+      <!-- 天坛 -->
+      <rect x="620" y="430" width="70" height="80" rx="30" fill="#b9cda0"/>
+      <!-- 卢沟桥 -->
+      <line x1="138" y1="470" x2="190" y2="462" stroke="#7a6a52" stroke-width="6"/>
+      <!-- 已开放的四处 -->
+      <a class="site" href="?site=gugong" data-site="gugong" tabindex="0"><circle class="seal" cx="585" cy="290" r="26"/><text x="585" y="300" text-anchor="middle" font-size="26" fill="#fff" class="brush">故宫</text><text x="625" y="282" font-size="15" fill="#2e241b" data-who="gugong">向导：行什</text></a>
+      <a class="site" href="?site=yiheyuan" data-site="yiheyuan" tabindex="0"><circle class="seal" cx="178" cy="190" r="26"/><text x="178" y="200" text-anchor="middle" font-size="22" fill="#fff" class="brush">颐和</text><text x="210" y="232" font-size="15" fill="#2e241b">颐和园 · <tspan data-who="yiheyuan">向导：铜牛</tspan></text></a>
+      <a class="site" href="?site=lugouqiao" data-site="lugouqiao" tabindex="0"><circle class="seal" cx="164" cy="466" r="26"/><text x="164" y="475" text-anchor="middle" font-size="22" fill="#fff" class="brush">卢沟</text><text x="198" y="508" font-size="15" fill="#2e241b">卢沟桥 · <tspan data-who="lugouqiao">向导：小石狮</tspan></text></a>
+      <a class="site" href="?site=tiantan" data-site="tiantan" tabindex="0"><circle class="seal" cx="655" cy="470" r="26"/><text x="655" y="479" text-anchor="middle" font-size="26" fill="#fff" class="brush">天坛</text><text x="690" y="510" font-size="15" fill="#2e241b" data-who="tiantan">向导：回音</text></a>
+      <!-- 后续 -->
+      <g class="soon"><circle cx="90" cy="38" r="5" fill="#8a7d6b"/><text x="100" y="80" font-size="15">长城（待续）</text></g>
+      <g class="soon"><circle cx="280" cy="140" r="5" fill="#8a7d6b"/><text x="262" y="182" font-size="15">圆明园（待续）</text></g>
+      <g class="soon"><circle cx="520" cy="240" r="5" fill="#8a7d6b"/><text x="400" y="246" font-size="15">北海（待续）</text></g>
+      <g class="soon"><circle cx="585" cy="150" r="5" fill="#8a7d6b"/><text x="598" y="155" font-size="15">钟鼓楼（待续）</text></g>
+      <text x="960" y="40" font-size="18" fill="#7a6a52" text-anchor="end">北 ↑</text>
+    </svg>
+    <div class="cards">
+      <a href="?site=gugong" data-site="gugong"><h3 class="brush">故宫</h3><small>向导：行什</small><p>太和殿屋脊上排在最后的小神兽，带你数脊兽、看中轴线。</p></a>
+      <a href="?site=yiheyuan" data-site="yiheyuan"><h3 class="brush">颐和园</h3><small>向导：铜牛</small><p>昆明湖边卧了两百多年的铜牛，讲十七孔桥和佛香阁。</p></a>
+      <a href="?site=lugouqiao" data-site="lugouqiao"><h3 class="brush">卢沟桥</h3><small>向导：小石狮</small><p>藏在大狮子身上的小狮子，数一数桥上的五百零一只狮子。</p></a>
+      <a href="?site=tiantan" data-site="tiantan"><h3 class="brush">天坛</h3><small>向导：回音</small><p>住在回音壁里的回音，讲祈年殿、圜丘和天圆地方。</p></a>
+    </div>
+    <footer>三维场景为示意，比例与细节有简化 · 配音由语音合成生成 · 地图为示意，不按实际比例</footer>
+  </div>
+</main>
+<div id="sub"><b></b><span></span></div>
+<div id="card"><b></b><span></span></div>
+<div id="endcard"><div class="brush" id="tname">故宫</div></div>
+<div class="ctl"><button id="pause" class="ghost">暂停</button><button id="mute" class="ghost">静音</button><button id="skipfree" class="ghost">跳过</button><button id="back">回地图</button></div>
+<div class="fname"><h2 class="brush" id="fname"></h2><p>拖动转动视角，滚轮或双指缩放</p></div>
+<div class="bar"><button id="replay">再听一遍</button><button id="next">下一处</button><button id="back2" class="ghost">回地图</button></div>
+<div id="loading"><div class="brush" id="loadmsg">向导正在赶来……</div></div>
+<div id="boot" class="brush">展开地图……</div>
+<script type="importmap">
+{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
