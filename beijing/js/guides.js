@@ -1,7 +1,7 @@
-// 四位向导：故宫的行什、颐和园的铜牛、卢沟桥的小石狮、天坛的回音。
+// 向导：故宫的行什、颐和园的铜牛、卢沟桥的小石狮、天坛的回音、天安门华表上的犼、长城的城砖。
 // 共同接口：root（放进场景）、mouth（0~1，口型）、update(dt)、face(目标点)；各自还有几个动作参数。
 import * as THREE from 'three';
-import { toon, V3, canvasTex } from './arch.js';
+import { toon, V3, canvasTex, marble, ashlarSet, rep } from './arch.js';
 
 function add(parent, geo, mat, x = 0, y = 0, z = 0) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; }
 const S = (r, w = 32, h = 24) => new THREE.SphereGeometry(r, w, h);
@@ -198,6 +198,88 @@ export class Echo extends Guide {
     this.tails.forEach((tl, i) => { tl.rotation.z = (i ? 1 : -1) * (0.4 + Math.sin(t * 4 + i) * 0.15); });
     this.ringT -= dt; if (this.mouth > 0.35 && this.ringT < 0) { this.pulse(); this.ringT = 0.35; }
     for (const r of this.rings) { const a = r.userData.age += dt, s = (r.userData.size || 1); r.scale.setScalar(0.4 + a * 2.2 * s); r.material.opacity = Math.max(0, 0.6 * (1 - a / 1.2)); r.position.y = this.body.position.y; if (Guide.cam) r.quaternion.copy(Guide.cam.quaternion).premultiply(this.root.getWorldQuaternion(new THREE.Quaternion()).invert()); }
+  }
+}
+
+// ---------- 犼：蹲在华表承露盘上的汉白玉神兽，昂首、卷鬃、独角 ----------
+export class Hou extends Guide {
+  constructor() {
+    super();
+    const st = marble({ color: 0xf6f1e6 }), dk = marble({ color: 0xd8cfbd }), b = this.body;
+    // 蹲坐：后腿收起、前腿撑直，胸口挺起
+    const torso = add(b, S(0.36), st, 0, 0.42, -0.08); torso.scale.set(0.85, 1.05, 1.15); torso.rotation.x = -0.45;
+    for (const s of [-1, 1]) {
+      add(b, S(0.2), st, s * 0.22, 0.2, -0.2).scale.set(0.8, 1, 1.3);                                   // 后腿
+      const fl = add(b, new THREE.CapsuleGeometry(0.075, 0.36, 4, 10), st, s * 0.15, 0.24, 0.2); fl.rotation.x = 0.12; // 前腿
+      add(b, S(0.09), dk, s * 0.15, 0.04, 0.26).scale.set(1, 0.6, 1.3);                                // 爪
+    }
+    // 脖子与头：高高昂起，望向远方
+    const nk = add(b, new THREE.CapsuleGeometry(0.15, 0.3, 4, 12), st, 0, 0.78, 0.1); nk.rotation.x = 0.35;
+    const h = this.head = new THREE.Group(); h.position.set(0, 1.08, 0.2); b.add(h);
+    add(h, S(0.24), st).scale.set(1, 0.95, 1.05);
+    add(h, S(0.15), st, 0, -0.07, 0.2).scale.set(1.05, 0.8, 1.1);                  // 吻部
+    add(h, S(0.045, 10, 8), dk, -0.05, -0.02, 0.36); add(h, S(0.045, 10, 8), dk, 0.05, -0.02, 0.36); // 鼻孔
+    this.makeEyes(h, 0.07, 0.19, 0.1, 0.06);
+    for (const s of [-1, 1]) { const br = add(h, S(0.06, 10, 8), dk, s * 0.1, 0.15, 0.17); br.scale.set(1.5, 0.6, 0.8); }
+    const horn = add(h, new THREE.ConeGeometry(0.05, 0.28, 10), dk, 0, 0.3, -0.02); horn.rotation.x = -0.5;       // 独角
+    for (const s of [-1, 1]) { const ear = add(h, new THREE.ConeGeometry(0.06, 0.18, 8), st, s * 0.17, 0.17, -0.08); ear.rotation.z = -s * 0.8; }
+    // 卷鬃：脑后到颈背一串卷曲的小球
+    for (let i = 0; i < 9; i++) { const a = i / 8; for (const s of [-1, 1]) add(b, S(0.07, 10, 8), dk, s * (0.12 + Math.sin(a * 3) * 0.05), 1.05 - a * 0.42, 0.02 - a * 0.22); }
+    this.jaw = new THREE.Group(); this.jaw.position.set(0, -0.14, 0.12); h.add(this.jaw);
+    add(this.jaw, S(0.1), st, 0, -0.02, 0.1).scale.set(1.1, 0.45, 1.1);
+    add(this.jaw, S(0.06, 10, 8), toon(0x7a3a30), 0, 0.03, 0.12).scale.set(1.2, 0.4, 0.8);
+    // 尾巴：一团火焰似的卷尾
+    for (let i = 0; i < 5; i++) add(b, S(0.09 - i * 0.008, 10, 8), dk, Math.sin(i * 1.2) * 0.08, 0.3 + i * 0.12, -0.45 - Math.cos(i * 0.6) * 0.06);
+    this.look = 0; this.lift = 0.2;
+  }
+  update(dt) {
+    super.update(dt); const t = this.t;
+    this.jaw.rotation.x = this.mouth * 0.45;
+    this.head.rotation.x = -this.lift + Math.sin(t * 0.8) * 0.03 - this.mouth * 0.05; this.head.rotation.y = this.look + Math.sin(t * 0.6) * 0.06;
+    this.body.scale.y = 1 + Math.sin(t * 1.5) * 0.01;
+  }
+}
+
+// ---------- 城砖：一块顶面印着年份的明代大城砖，长出了小手小脚 ----------
+export class Brick extends Guide {
+  constructor() {
+    super();
+    const as = rep(ashlarSet('#8e8a80', 256, 256), 1, 1);
+    const stamp = canvasTex('brickstamp', 256, 128, (g, w, h) => {
+      g.fillStyle = '#8e8a80'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '255,255,255' : '0,0,0'},${Math.random() * 0.12})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+      g.strokeStyle = '#4e4a44'; g.lineWidth = 4; g.strokeRect(56, 20, 144, 88);
+      g.fillStyle = '#4e4a44'; g.font = 'bold 32px "Noto Serif CJK SC",serif'; g.textAlign = 'center'; g.fillText('萬曆十年', w / 2, 58); g.font = 'bold 22px "Noto Serif CJK SC",serif'; g.fillText('延慶衛造', w / 2, 92);
+    }, false);
+    const side = toon(0xffffff, { ...as, roughness: 0.95 }), front = toon(0xffffff, { map: stamp, roughness: 0.95 });
+    const b = this.body, W = 0.8, H = 0.42, D = 0.4;
+    const geo = new THREE.BoxGeometry(W, H, D, 4, 2, 2); { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + (Math.random() - 0.5) * 0.04; p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i)); } geo.computeVertexNormals(); }
+    this.brick = add(b, geo, [side, side, front, side, side, side], 0, 0.42, 0); // 印字在砖的顶面
+    this.brick.receiveShadow = true;
+    // 脸在砖的正面上方
+    const h = this.head = new THREE.Group(); h.position.set(0, 0.5, D / 2 + 0.01); b.add(h);
+    this.makeEyes(h, 0.08, 0.02, 0.13, 0.065);
+    for (const s of [-1, 1]) { const br = add(h, new THREE.BoxGeometry(0.1, 0.022, 0.02), toon(0x3a3632), s * 0.13, 0.17, 0.03); br.rotation.z = s * 0.15; }
+    this.mouthM = add(h, S(0.05, 12, 8), toon(0x5a2a22), 0, -0.07, 0.02); this.mouthM.scale.set(1.4, 0.2, 0.4);
+    for (const s of [-1, 1]) add(h, S(0.05, 10, 8), toon(0xc07a6a, { transparent: true, opacity: 0.5 }), s * 0.25, -0.03, 0.01).scale.set(1, 0.6, 0.3); // 腮红
+    // 小手小脚：灰泥色
+    const limb = toon(0x6e6a62, { roughness: 0.9 }); this.arms = [];
+    for (const s of [-1, 1]) {
+      const a = new THREE.Group(); a.position.set(s * (W / 2 + 0.02), 0.45, 0); b.add(a);
+      add(a, new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), limb, s * 0.04, -0.1, 0).rotation.z = s * 0.4; add(a, S(0.06), limb, s * 0.09, -0.2, 0);
+      this.arms.push(a);
+      add(b, new THREE.CapsuleGeometry(0.05, 0.12, 4, 8), limb, s * 0.18, 0.12, 0);
+      add(b, S(0.075), limb, s * 0.18, 0.04, 0.04).scale.set(1, 0.6, 1.4);
+    }
+    this.hop = 0; this.wave = 0; this.proud = 0;
+  }
+  update(dt) {
+    super.update(dt); const t = this.t;
+    this.mouthM.scale.y = 0.2 + this.mouth * 1.4;
+    this.body.position.y = Math.abs(Math.sin(t * 7)) * 0.18 * this.hop;
+    this.body.rotation.z = Math.sin(t * 7) * 0.08 * this.hop + Math.sin(t * 1.6) * 0.03;
+    this.head.rotation.x = -this.mouth * 0.05;
+    const [L, R] = this.arms; L.rotation.z = -this.wave * (1.8 + Math.sin(t * 10) * 0.4); R.rotation.z = this.proud * 2.2 + Math.sin(t * 2) * 0.1;
   }
 }
 

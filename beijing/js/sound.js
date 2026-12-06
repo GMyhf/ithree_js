@@ -10,6 +10,8 @@ const STYLE = {
   yiheyuan:  { tempo: 0.7,  drum: false, bell: false, flute: true,  bed: 'water', drone: ['D', 'A'] },
   lugouqiao: { tempo: 0.5,  drum: false, bell: false, flute: true,  bed: 'wind',  drone: ['A', 'E'] },
   tiantan:   { tempo: 0.8,  drum: false, bell: true,  flute: false, bed: 'wind',  drone: ['D', 'A'] },
+  tiananmen: { tempo: 0.6,  drum: true,  bell: true,  flute: false, bed: null,    drone: ['D', 'A'] },
+  changcheng:{ tempo: 0.55, drum: false, bell: false, flute: true,  bed: 'wind',  drone: ['A', 'E'] },
 };
 
 export class TourSound extends Sound {
@@ -59,7 +61,7 @@ export class TourSound extends Sound {
     this.drone(T(0), end, S.drone.map(n => hz(n, 1)), 0.035);
     if (S.bed) this.ambience(T(0), end, S.bed, S.bed === 'water' ? 0.1 : 0.05);
     if (plan.site !== 'tiantan') for (let t = 2 + Math.random() * 3; t < end; t += 3 + Math.random() * 6) this.chirp(T(t), 0.05);
-    this.gong(T(0.2), 0.5, plan.site === 'gugong' ? 98 : 131);
+    this.gong(T(0.2), 0.5, plan.site === 'gugong' || plan.site === 'tiananmen' ? 98 : 131);
     // 旋律：五声音阶上随机游走，每 8 拍回到主音；有配音时 say() 会自动压低音乐
     let seed = plan.site.length * 7 + 3; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     let i = 7; const beat = S.tempo;

@@ -16,8 +16,8 @@ import { Guide } from './guides.js';
 const Q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const clamp01 = x => Math.max(0, Math.min(1, x));
-export const SITES = ['gugong', 'yiheyuan', 'lugouqiao', 'tiantan'];
-const NAMES = { gugong: '故宫', yiheyuan: '颐和园', lugouqiao: '卢沟桥', tiantan: '天坛' };
+export const SITES = ['tiananmen', 'gugong', 'tiantan', 'yiheyuan', 'lugouqiao', 'changcheng'];
+const NAMES = { tiananmen: '天安门', gugong: '故宫', tiantan: '天坛', yiheyuan: '颐和园', lugouqiao: '卢沟桥', changcheng: '长城' };
 
 // ---------- 渲染 ----------
 const canvas = $('c');
@@ -56,7 +56,7 @@ async function openSite(id) {
   await loadMeta();
   if (scene) { disposeScene(scene); if (scene.environment) scene.environment.dispose(); }
   scene = new THREE.Scene(); renderPass.scene = scene; if (gtao) { gtao.scene = scene; gtao._visibilityCache?.clear(); }
-  fx = new Particles(scene, 3000); resize();
+  fx = new Particles(scene, 3000); camera.zoom = 1; resize();
   const mod = await import(`./sites/${id}.js`);
   site = id; S = mod.build({ scene, camera, fx, THREE });
   // 时间轴：每句台词前留 gap 秒，镜头在台词开始前 0.7 秒切换

@@ -128,14 +128,34 @@ export const marbleSet = () => ({
 });
 // 条石：桥身、城台用的砌石
 export const ashlarSet = (base = '#d8d1c0', bw = 64, bh = 32) => ({
-  map: canvasTex('ashlar' + base, 256, 256, (g, w, h) => {
+  map: canvasTex('ashlar' + base + bw + 'x' + bh, 256, 256, (g, w, h) => {
     const R = rng(23), c0 = new THREE.Color(base);
     for (let y = 0, r = 0; y < h; y += bh, r++) for (let x = -(r % 2) * bw / 2; x < w; x += bw) { g.fillStyle = '#' + c0.clone().offsetHSL(0, (R() - .5) * 0.04, (R() - .5) * 0.09).getHexString(); g.fillRect(x, y, bw, bh); }
     speckle(g, w, h, 1500, 0.08, 6, 3); g.strokeStyle = 'rgba(60,50,40,.45)'; g.lineWidth = 2;
     for (let y = 0, r = 0; y < h; y += bh, r++) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = -(r % 2) * bw / 2; x < w; x += bw) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + bh); g.stroke(); } }
   }),
-  normalMap: normalTex('ashlarn' + bw, 256, 256, (g, w, h) => { g.fillStyle = '#909090'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, 0.4, 7, 3); g.strokeStyle = '#000'; g.lineWidth = 3; for (let y = 0, r = 0; y < h; y += bh, r++) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = -(r % 2) * bw / 2; x < w; x += bw) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + bh); g.stroke(); } } }, 2.5),
+  normalMap: normalTex('ashlarn' + bw + 'x' + bh, 256, 256, (g, w, h) => { g.fillStyle = '#909090'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, 0.4, 7, 3); g.strokeStyle = '#000'; g.lineWidth = 3; for (let y = 0, r = 0; y < h; y += bh, r++) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); for (let x = -(r % 2) * bw / 2; x < w; x += bw) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + bh); g.stroke(); } } }, 2.5),
 });
+// 三向投影贴图：按世界坐标贴，不论构件怎么缩放、倾斜，砖缝大小都一致（长城的墙身、山体用）
+export function triplanar(mat, scale = 1) {
+  mat.onBeforeCompile = sh => {
+    sh.uniforms.uTri = { value: scale };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTriP; varying vec3 vTriN;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+      vec4 triP = vec4(transformed, 1.0); vec3 triN = objectNormal;
+      #ifdef USE_INSTANCING
+        triP = instanceMatrix * triP; triN = mat3(instanceMatrix) * triN;
+      #endif
+      vTriP = (modelMatrix * triP).xyz; vTriN = normalize(mat3(modelMatrix) * triN);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTriP; varying vec3 vTriN; uniform float uTri;')
+      .replace('#include <map_fragment>', `
+      vec3 tw = pow(abs(normalize(vTriN)), vec3(4.0)); tw /= tw.x + tw.y + tw.z;
+      vec4 tc = texture2D(map, vTriP.zy * uTri) * tw.x + texture2D(map, vTriP.xz * uTri) * tw.y + texture2D(map, vTriP.xy * uTri) * tw.z;
+      diffuseColor *= tc;`);
+  };
+  mat.customProgramCacheKey = () => 'tri' + scale;
+  return mat;
+}
 export const marble = (o = {}) => toon(0xffffff, { ...marbleSet(), roughness: 0.62, ...o });
 
 // 小工具：一组实例
